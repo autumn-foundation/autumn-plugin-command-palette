@@ -92,31 +92,34 @@ jobs:
   verus:
     name: Verus proofs
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      # A pinned commit: a new Verus release cannot turn a PR red. Verus
+      # prunes its rolling release assets, so CI builds the commit from
+      # source. The other Autumn plugin repos pin the same commit.
+      VERUS_REV: 2c9bf54cfa6391ee3769f23d8d173b96a0b70560
     steps:
       - uses: actions/checkout@v7
-      - name: Install Verus
+      - uses: actions/checkout@v7
+        with:
+          repository: verus-lang/verus
+          ref: ${{ env.VERUS_REV }}
+          path: verus-src
+      - uses: actions/cache@v4
+        with:
+          path: verus-src/source/target-verus
+          key: verus-${{ env.VERUS_REV }}
+      - name: Build Verus
+        working-directory: verus-src/source
         env:
-          GH_TOKEN: ${{ github.token }}
-          # A pinned release: a new Verus release cannot turn a PR red.
-          VERUS_TAG: release/rolling/0.2026.11.05.1c5a277
+          # Verus has its own lint settings.
+          RUSTFLAGS: ""
+        # `tools/activate` builds vargo and puts it on PATH. get-z3.sh
+        # downloads the z3 that this commit expects.
         run: |
-          dir="$RUNNER_TEMP/verus"
-          mkdir -p "$dir"
-          gh release download "$VERUS_TAG" --repo verus-lang/verus --pattern '*x86-linux.zip' --dir "$dir"
-          unzip -q "$dir"/*.zip -d "$dir"
-          verus_bin="$(find "$dir" -type f -name verus -perm -u+x | head -n 1)"
-          if [ -z "$verus_bin" ]; then
-            echo "::error::the Verus release asset has no verus binary"
-            exit 1
-          fi
-          # Verus needs one exact toolchain. Its error names it.
-          out="$("$verus_bin" --version 2>&1)" || true
-          version="$(printf '%s\n' "$out" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+-x86_64-unknown-linux-gnu' | head -n 1 | cut -d- -f1)" || true
-          if [ -n "$version" ]; then
-            rustup toolchain install "$version" --profile minimal
-          fi
-          "$verus_bin" --version
-          echo "VERUS_BIN=$verus_bin" >> "$GITHUB_ENV"
+          ./tools/get-z3.sh
+          source ../tools/activate
+          vargo build --release
       - name: Verify
-        run: '"$VERUS_BIN" verification/palette.rs'
+        working-directory: verus-src/source
+        run: ./target-verus/release/verus "$GITHUB_WORKSPACE/verification/palette.rs"
