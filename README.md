@@ -16,7 +16,7 @@ apps (autumn#3416). It is a widget pack. It uses the widget plugin seam
 
 ```toml
 [dependencies]
-autumn-command-palette-plugin = "0.1"
+autumn-command-palette-plugin = "0.2"
 ```
 
 ```rust

@@ -332,7 +332,7 @@ impl Plugin for CommandPalette {
         Some(
             PluginContract::new(PLUGIN_NAME)
                 .plugin_version(env!("CARGO_PKG_VERSION"))
-                .autumn_web("0.10"),
+                .autumn_web("0.12"),
         )
     }
 

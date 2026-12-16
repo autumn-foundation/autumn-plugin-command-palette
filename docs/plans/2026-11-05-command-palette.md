@@ -50,7 +50,7 @@ Autumn apps. It uses the widget plugin seam (ADR 0030 in autumn).
 
 ## Six thinking hats
 
-- **White (facts).** autumn-web 0.10 has `WidgetPack`, `modal()`,
+- **White (facts).** autumn-web 0.12 has `WidgetPack`, `modal()`,
   `kbd_combo`, the keyboard core and `run_widget_*_conformance`.
   `Page::press` sends no modifier keys. `SystemTest` takes only `Route`s,
   so the search route is a `#[get]` route with a fixed path.
